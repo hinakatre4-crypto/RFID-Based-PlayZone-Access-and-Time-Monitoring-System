@@ -1,0 +1,33 @@
+Raspberry pi code 
+
+from mfrc522 import SimpleMFRC522
+import requests
+import time
+
+ESP32_IP = "192.168.43.50"  # ESP32 static IP
+ESP32_URL = f"http://{ESP32_IP}/trigger"
+TIMER_DURATION = 1  # timer in min
+
+reader = SimpleMFRC522()
+
+def notify_esp32_timeout():
+    try:
+        r = requests.post(ESP32_URL, json={"action": "timeout"}, timeout=3)
+        print(f"Notification sent to ESP32, response: {r.status_code}")
+    except Exception as e:
+        print(f"Failed to notify ESP32: {e}")
+
+def start_timer():
+    print(f"Timer started for {TIMER_DURATION} minute(s)...")
+    time.sleep(60 * TIMER_DURATION)
+    print("Timer finished, notifying ESP32.")
+    notify_esp32_timeout()
+
+try:
+    print("Scan RFID tag to start timer...")
+    while True:
+        id, text = reader.read()
+        print(f"Tag detected. ID: {id}")
+        start_timer()
+except KeyboardInterrupt:
+    print("Program stopped")
